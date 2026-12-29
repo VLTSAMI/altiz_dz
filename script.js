@@ -632,5 +632,30 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    /* ==========================================================================
+       08 - Interactive Services Directory Live Search
+       ========================================================================== */
+    const servicesSearchInput = document.getElementById('services-search-input');
+    const servicesList = document.getElementById('services-directory-list');
+    const servicesEmpty = document.getElementById('services-search-empty');
+    if (servicesSearchInput && servicesList) {
+        const items = Array.from(servicesList.querySelectorAll('.service-directory-item'));
+        servicesSearchInput.addEventListener('input', () => {
+            const q = servicesSearchInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+            items.forEach(item => {
+                const text = (item.textContent || '').toLowerCase();
+                const keywords = (item.getAttribute('data-keywords') || '').toLowerCase();
+                const match = !q || text.includes(q) || keywords.includes(q);
+                item.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+            if (servicesEmpty) {
+                if (visibleCount === 0) servicesEmpty.removeAttribute('hidden');
+                else servicesEmpty.setAttribute('hidden', '');
+            }
+        });
+    }
+
     initFeaturedProjects();
 });
