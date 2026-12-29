@@ -98,6 +98,16 @@
         .status-error { background: var(--danger); color: #fff; }
         
         .auth-badge { padding: 8px 12px; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); clip-path: var(--cyber-clip-sm); font-size: 0.75rem; color: var(--accent); margin-bottom: 1rem; word-break: break-all; }
+        .featured-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; font-size: 0.65rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: var(--accent); color: #030303; clip-path: var(--cyber-clip-sm); vertical-align: middle; }
+        .lead-card { background: var(--card); border: 1px solid var(--border); clip-path: var(--cyber-clip-lg); padding: 1.75rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .lead-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+        .lead-service-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); padding: 0.25rem 0.65rem; clip-path: var(--cyber-clip-sm); }
+        .lead-message { color: rgba(255, 255, 255, 0.85); font-size: 0.92rem; line-height: 1.6; white-space: pre-wrap; margin: 0.25rem 0; }
+        .lead-meta { font-size: 0.8rem; color: var(--text-dim); }
+        .lead-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .nav-count { margin-left: auto; font-size: 0.72rem; padding: 2px 7px; background: rgba(34, 197, 94, 0.18); color: var(--accent); clip-path: var(--cyber-clip-sm); }
+        .quote-only-note { padding: 1rem 1.25rem; margin-bottom: 1.75rem; background: rgba(34, 197, 94, 0.07); border: 1px solid rgba(34, 197, 94, 0.25); clip-path: var(--cyber-clip-sm); color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+        .quote-only-note strong { color: var(--accent); }
     </style>
 </head>
 <body>
@@ -130,7 +140,8 @@
             <div class="auth-badge" id="admin-user-badge">Verifying Node...</div>
             <nav>
                 <div class="nav-link active" id="nav-projects" onclick="showTab('projects')">Portfolio</div>
-                <div class="nav-link" id="nav-plans" onclick="showTab('plans')">Pricing</div>
+                <div class="nav-link" id="nav-leads" onclick="showTab('leads')">Client Leads <span class="nav-count" id="leads-count">0</span></div>
+                <div class="nav-link" id="nav-plans" onclick="showTab('plans')">Packages</div>
                 <div class="nav-link" id="nav-sequence" onclick="showTab('sequence')">Sorting</div>
             </nav>
         </div>
@@ -151,14 +162,33 @@
             <div class="project-grid" id="project-grid">Syncing Portfolio...</div>
         </div>
 
+        <div id="leads-tab" class="tab-content" style="display:none">
+            <div class="header">
+                <div>
+                    <p style="color:var(--accent);margin:0; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px;">Incoming Requests</p>
+                    <h1>Client Leads</h1>
+                </div>
+            </div>
+            <p style="color:var(--text-dim); margin-bottom:2rem">Submissions sent from the website contact form are backed up here automatically before opening WhatsApp or Email.</p>
+            <div id="leads-list">Syncing Leads...</div>
+        </div>
+
         <div id="plans-tab" class="tab-content" style="display:none">
-            <div class="header"><h1>Service Plans</h1></div>
-            <div id="plans-list">Syncing Pricing...</div>
+            <div class="header">
+                <div>
+                    <p style="color:var(--accent);margin:0; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px;">Quote-Only Mode</p>
+                    <h1>Service Packages</h1>
+                </div>
+            </div>
+            <div class="quote-only-note">
+                <strong>Public prices are disabled:</strong> The live website displays <strong>Custom Quote</strong> (حسب المشروع / Sur Devis) on every package and builds final pricing during consultation. Changes to <strong>Scope Name</strong> and <strong>Description</strong> below still sync live to the website.
+            </div>
+            <div id="plans-list">Syncing Packages...</div>
         </div>
 
         <div id="sequence-tab" class="tab-content" style="display:none">
             <div class="header"><h1>Drag to Reorder</h1></div>
-            <p style="color:var(--text-dim); margin-bottom:2rem">Drag the items below to change their display order. Changes save automatically.</p>
+            <p style="color:var(--text-dim); margin-bottom:2rem">Drag items to change their display order. The <strong>first 3 projects</strong> automatically appear in the <strong>Featured Projects</strong> row on the homepage.</p>
             <div id="sequence-list">Syncing Sort Order...</div>
         </div>
     </div>
@@ -200,7 +230,7 @@
     <div id="planModal" class="modal">
         <div class="modal-content">
             <div style="display:flex; justify-content:space-between; margin-bottom:2rem">
-                <h2>Configure Pricing</h2>
+                <h2>Configure Package Scope</h2>
                 <button class="btn btn-secondary" onclick="closeModal()">✕</button>
             </div>
             <form onsubmit="handlePlanSave(event)">
@@ -211,17 +241,14 @@
                     <div class="tab-trigger" onclick="switchPlanTab('fr', this)">Français</div>
                 </div>
                 <div id="tab-en" class="tab-pane active">
-                    <div class="form-group"><label>Price (EN)</label><input type="text" id="price_en"></div>
                     <div class="form-group"><label>Scope Name (EN)</label><input type="text" id="s1_name_en"></div>
                     <div class="form-group"><label>Scope Description (EN)</label><textarea id="s1_desc_en" rows="3"></textarea></div>
                 </div>
                 <div id="tab-ar" class="tab-pane">
-                    <div class="form-group"><label>السعر (العربية)</label><input type="text" id="price_ar" dir="rtl"></div>
                     <div class="form-group"><label>اسم الخدمة (العربية)</label><input type="text" id="s1_name_ar" dir="rtl"></div>
                     <div class="form-group"><label>الوصف (العربية)</label><textarea id="s1_desc_ar" rows="3" dir="rtl"></textarea></div>
                 </div>
                 <div id="tab-fr" class="tab-pane">
-                    <div class="form-group"><label>Prix (FR)</label><input type="text" id="price_fr"></div>
                     <div class="form-group"><label>Nom du Scope (FR)</label><input type="text" id="s1_name_fr"></div>
                     <div class="form-group"><label>Description (FR)</label><textarea id="s1_desc_fr" rows="3"></textarea></div>
                 </div>
@@ -234,8 +261,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=3.2"></script>
-    <script src="utils.js?v=3.2"></script>
+    <script src="firebase-config.js?v=4.3"></script>
+    <script src="utils.js?v=4.3"></script>
 
     <script>
         // --- Real Authentication Engine (Direct Firebase Auth, Master Key Removed) ---
@@ -265,6 +292,7 @@
         function unlockDashboard(userLabel) {
             document.getElementById('login-overlay').style.display = 'none';
             document.getElementById('admin-user-badge').innerText = userLabel;
+            startLeadsListener();
         }
 
         function lockDashboard() {
@@ -319,13 +347,14 @@
             const g = document.getElementById('project-grid');
             if(!g) return;
             g.innerHTML = '';
-            projectsData.forEach(p => {
+            projectsData.forEach((p, idx) => {
                 const thumb = p.thumbnail || p.path;
                 const safeCat = escapeHtml(p.category || 'General');
                 const safeTitle = escapeHtml(p.title || 'Untitled');
+                const featuredTag = idx < 3 ? '<span class="featured-badge">Homepage Featured</span>' : '';
                 g.innerHTML += `<div class="project-card">
-                    <img src="${fixDriveUrl(thumb, 'image')}" class="media-preview" onerror="this.src='https://via.placeholder.com/320x160/111/444?text=Preview+Error'">
-                    <span style="color:var(--accent); font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; font-weight:700;">${safeCat}</span>
+                    <img src="${fixDriveUrl(thumb, 'image')}" class="media-preview" onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.objectFit='contain';this.style.padding='1.5rem';">
+                    <span style="color:var(--accent); font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; font-weight:700;">${safeCat}</span>${featuredTag}
                     <h3 style="margin:5px 0 15px; font-size:1.2rem">${safeTitle}</h3>
                     <div style="display:flex; gap:10px">
                         <button class="btn btn-secondary" style="flex:1" onclick="editProject('${p.id}')">Edit</button>
@@ -339,14 +368,15 @@
             const list = document.getElementById('sequence-list');
             if(!list) return;
             list.innerHTML = '';
-            projectsData.forEach(p => {
+            projectsData.forEach((p, idx) => {
                 const thumb = p.thumbnail || p.path;
                 const safeCat = escapeHtml(p.category || 'General');
                 const safeTitle = escapeHtml(p.title || 'Untitled');
+                const featuredTag = idx < 3 ? '<span class="featured-badge">Featured</span>' : '';
                 list.innerHTML += `<div class="sequence-item" data-id="${p.id}">
                     <span class="handle">☰</span>
-                    <img src="${fixDriveUrl(thumb, 'image')}" style="width:40px;height:40px;clip-path:var(--cyber-clip-sm);object-fit:cover" onerror="this.src='https://via.placeholder.com/40/111/444?text=P'">
-                    <div style="flex:1"><strong>${safeTitle}</strong> <span style="color:var(--text-dim)">(${safeCat})</span></div>
+                    <img src="${fixDriveUrl(thumb, 'image')}" style="width:40px;height:40px;clip-path:var(--cyber-clip-sm);object-fit:cover" onerror="this.onerror=null;this.src='altiz-logo-clean.png';">
+                    <div style="flex:1"><strong>${safeTitle}</strong> <span style="color:var(--text-dim)">(${safeCat})</span>${featuredTag}</div>
                     <span style="color:var(--accent); font-weight:700;">#${p.order || 0}</span>
                 </div>`;
             });
@@ -423,18 +453,97 @@
             }
         }
 
-        // --- Plans Operations ---
+        // --- Client Leads Operations (Synced with index.html contact form) ---
+        let leadsData = [];
+        let leadsUnsub = null;
+
+        function startLeadsListener() {
+            if (leadsUnsub) return;
+            leadsUnsub = db.collection("leads").onSnapshot(snap => {
+                leadsData = [];
+                snap.forEach(doc => leadsData.push({ id: doc.id, ...doc.data() }));
+                leadsData.sort((a, b) => {
+                    const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+                    const tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+                    return tb - ta;
+                });
+                const badge = document.getElementById('leads-count');
+                if (badge) badge.textContent = String(leadsData.length);
+                renderLeads();
+            }, err => {
+                const l = document.getElementById('leads-list');
+                if (l) l.innerHTML = `<p style="color:var(--text-dim)">Unable to sync leads: ${escapeHtml(err.message || 'Check Firestore rules')}</p>`;
+            });
+        }
+
+        function renderLeads() {
+            const list = document.getElementById('leads-list');
+            if (!list) return;
+            if (leadsData.length === 0) {
+                list.innerHTML = `<div class="quote-only-note">No client inquiries yet. New requests from the website contact form will appear here automatically.</div>`;
+                return;
+            }
+            list.innerHTML = '';
+            leadsData.forEach(item => {
+                const safeName = escapeHtml(item.name || 'Unnamed');
+                const safeContact = escapeHtml(item.contact || '');
+                const safeService = escapeHtml(item.service || 'General Inquiry');
+                const safeMsg = escapeHtml(item.message || '');
+                const safeMethod = escapeHtml((item.method || 'whatsapp').toUpperCase());
+                const safeLang = escapeHtml((item.lang || 'en').toUpperCase());
+                const dateStr = (item.createdAt && item.createdAt.toDate)
+                    ? item.createdAt.toDate().toLocaleString()
+                    : 'Pending timestamp';
+                const digits = String(item.contact || '').replace(/[^0-9]/g, '');
+                const waNumber = digits.startsWith('0') && digits.length === 10 ? ('213' + digits.slice(1)) : digits;
+                const waHref = waNumber.length >= 9
+                    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hello ${item.name || ''}, following up on your Altiz Solutions inquiry regarding ${item.service || 'your project'}.`)}`
+                    : '';
+                const mailHref = String(item.contact || '').includes('@')
+                    ? `mailto:${encodeURIComponent(item.contact)}?subject=${encodeURIComponent('Re: Your Altiz Solutions Project Inquiry')}`
+                    : '';
+
+                list.innerHTML += `<div class="lead-card">
+                    <div class="lead-card-header">
+                        <div>
+                            <h3 style="margin:0 0 0.25rem; font-size:1.2rem;">${safeName}</h3>
+                            <div class="lead-meta">${safeContact} · Preferred: ${safeMethod} · Lang: ${safeLang} · ${escapeHtml(dateStr)}</div>
+                        </div>
+                        <span class="lead-service-tag">${safeService}</span>
+                    </div>
+                    <p class="lead-message">${safeMsg}</p>
+                    <div class="lead-actions">
+                        ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn">Reply on WhatsApp</a>` : ''}
+                        ${mailHref ? `<a href="${mailHref}" class="btn btn-secondary">Reply by Email</a>` : ''}
+                        <button class="btn btn-danger" onclick="deleteLead('${item.id}')">Delete</button>
+                    </div>
+                </div>`;
+            });
+        }
+
+        async function deleteLead(id) {
+            if (confirm("Delete this client lead?")) {
+                try {
+                    await db.collection("leads").doc(id).delete();
+                    showStatus("Lead Deleted", "success");
+                } catch (err) {
+                    showStatus(err.message, "error");
+                }
+            }
+        }
+
+        // --- Plans Operations (Quote-Only Mode Synced with Homepage) ---
         const DEFAULT_PLANS_DATA = {
-            "visual_identity_basic": { price_en: "2,000 DZD", s1_name_en: "Logo Design", s1_desc_en: "1 Concept, PNG/JPG format." },
-            "visual_identity_pro": { price_en: "4,000 DZD", s1_name_en: "Logo Design", s1_desc_en: "3 Concepts, Vector files." },
-            "video_production_basic": { price_en: "8,000 DZD", s1_name_en: "3 Reels", s1_desc_en: "Standard editing." },
-            "video_production_pro": { price_en: "12,000 DZD", s1_name_en: "3 Reels", s1_desc_en: "Cinematic VFX." },
-            "digital_strategy_basic": { price_en: "From $10", s1_name_en: "Sponsored Ads", s1_desc_en: "Standard targeting." },
-            "digital_strategy_pro": { price_en: "From $30", s1_name_en: "Sponsored Ads", s1_desc_en: "Advanced A/B testing." },
-            "web_dev_landing": { price_en: "Starting from 15,000 DZD", s1_name_en: "Landing Page", s1_desc_en: "High-conversion page." },
-            "web_dev_business": { price_en: "Starting from 35,000 DZD", s1_name_en: "Multi-Page Site", s1_desc_en: "5-10 professional pages." },
-            "web_dev_ecommerce": { price_en: "Starting from 60,000 DZD", s1_name_en: "Online Store", s1_desc_en: "Inventory & payments." },
-            "web_dev_custom": { price_en: "Custom", s1_name_en: "Bespoke Software", s1_desc_en: "Custom logic & platform." }
+            "visual_identity_basic": { price_en: "Custom Quote", s1_name_en: "Logo Design", s1_desc_en: "1 Concept, PNG/JPG format." },
+            "visual_identity_pro": { price_en: "Custom Quote", s1_name_en: "Logo Design", s1_desc_en: "3 Concepts, Vector files." },
+            "video_production_basic": { price_en: "Custom Quote", s1_name_en: "3 Reels", s1_desc_en: "Standard editing." },
+            "video_production_pro": { price_en: "Custom Quote", s1_name_en: "3 Reels", s1_desc_en: "Cinematic VFX." },
+            "digital_strategy_basic": { price_en: "Custom Quote", s1_name_en: "Sponsored Ads", s1_desc_en: "Standard targeting." },
+            "digital_strategy_pro": { price_en: "Custom Quote", s1_name_en: "Sponsored Ads", s1_desc_en: "Advanced A/B testing." },
+            "web_dev_landing": { price_en: "Custom Quote", s1_name_en: "Landing Page", s1_desc_en: "High-conversion page." },
+            "web_dev_business": { price_en: "Custom Quote", s1_name_en: "Multi-Page Site", s1_desc_en: "5-10 professional pages." },
+            "web_dev_ecommerce": { price_en: "Custom Quote", s1_name_en: "Online Store", s1_desc_en: "Inventory & payments." },
+            "web_dev_custom": { price_en: "Custom Quote", s1_name_en: "Bespoke Software", s1_desc_en: "Custom logic & platform." }
         };
 
         let cloudPlans = {};
@@ -453,7 +562,7 @@
                 l.innerHTML += `<div class="plan-item">
                     <div>
                         <h3 style="font-family:'Syne',sans-serif">${id.toUpperCase().replace(/_/g, ' ')}</h3>
-                        <p style="color:var(--accent); font-weight:700;">${p.price_en || '---'}</p>
+                        <p style="color:var(--accent); font-weight:700;">Custom Quote (public) · ${escapeHtml(p.s1_name_en || '')}</p>
                     </div>
                     <button class="btn" onclick="editPlan('${id}')">Configure</button>
                 </div>`;
@@ -464,7 +573,6 @@
             const data = { ...DEFAULT_PLANS_DATA[id], ...cloudPlans[id] };
             document.getElementById('planId').value = id;
             ['en', 'ar', 'fr'].forEach(lang => {
-                document.getElementById(`price_${lang}`).value = data[`price_${lang}`] || '';
                 document.getElementById(`s1_name_${lang}`).value = data[`s1_name_${lang}`] || '';
                 document.getElementById(`s1_desc_${lang}`).value = data[`s1_desc_${lang}`] || '';
             });
@@ -479,13 +587,12 @@
             const id = document.getElementById('planId').value;
             const payload = {};
             ['en', 'ar', 'fr'].forEach(lang => {
-                payload[`price_${lang}`] = document.getElementById(`price_${lang}`).value;
                 payload[`s1_name_${lang}`] = document.getElementById(`s1_name_${lang}`).value;
                 payload[`s1_desc_${lang}`] = document.getElementById(`s1_desc_${lang}`).value;
             });
             try {
                 await db.collection("plans").doc(id).set(payload, { merge: true });
-                showStatus("Pricing Synchronized to Cloud!", "success");
+                showStatus("Package Scope Synchronized!", "success");
                 closeModal();
             } catch (err) { showStatus(err.message, "error"); }
             btn.innerText = "Update Cloud";

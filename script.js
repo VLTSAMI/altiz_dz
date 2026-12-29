@@ -657,5 +657,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    /* ==========================================================================
+       09 - Collapsible Portfolio Categories Panel
+       ========================================================================== */
+    const toggleCategoriesBtn = document.getElementById('toggle-portfolio-categories');
+    const categoriesPanel = document.getElementById('portfolio-categories-panel');
+    if (toggleCategoriesBtn && categoriesPanel) {
+        toggleCategoriesBtn.addEventListener('click', () => {
+            const isHidden = categoriesPanel.hasAttribute('hidden');
+            if (isHidden) categoriesPanel.removeAttribute('hidden');
+            else categoriesPanel.setAttribute('hidden', '');
+            toggleCategoriesBtn.setAttribute('aria-expanded', String(isHidden));
+            const labelSpan = toggleCategoriesBtn.querySelector('span');
+            if (labelSpan) {
+                const lang = localStorage.getItem('preferredLang') || 'en';
+                const tObj = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : {};
+                const key = isHidden ? 'toggle_categories_hide' : 'toggle_categories_show';
+                labelSpan.setAttribute('data-i18n', key);
+                labelSpan.textContent = tObj[key] || (isHidden ? 'Hide Categories' : 'Browse by Category');
+            }
+        });
+    }
+
     initFeaturedProjects();
 });
