@@ -329,12 +329,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyPricingOverrides(lang) {
         const cloudData = window.activePricingData || getCachedPricing() || DEFAULT_PRICING;
-        
+
+        // Public prices are intentionally quote-only (consultation-based).
+        // Only sync service titles/descriptions if present; never inject fixed price figures.
         Object.keys(cloudData).forEach(planId => {
             const data = cloudData[planId];
             if (!data) return;
-            const fields = ['price', 's1_name', 's1_desc'];
-            
+            const fields = ['s1_name', 's1_desc'];
+
             fields.forEach(field => {
                 const value = data[`${field}_${lang}`] || data[`${field}_en`];
                 if (value) {
@@ -468,27 +470,167 @@ document.addEventListener('DOMContentLoaded', () => {
     initFaqAccordion();
 
     /* ==========================================================================
-       05 - Contact Form Submission
+       05 - Plan Pre-Selection & Contact Form Submission
        ========================================================================== */
+    const serviceSelect = document.getElementById('contactService');
+    document.querySelectorAll('[data-select-plan]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const plan = btn.getAttribute('data-select-plan');
+            if (serviceSelect && plan) {
+                serviceSelect.value = plan;
+                setTimeout(() => {
+                    const nameInput = document.getElementById('contactName');
+                    if (nameInput) nameInput.focus({ preventScroll: true });
+                }, 600);
+            }
+        });
+    });
+
+    // Clear visual error state on input
+    ['contactName', 'contactEmail', 'contactMessage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => el.classList.remove('input-error'));
+    });
+
     const submitBtn = document.getElementById('realSubmitBtn');
     if (submitBtn) {
         submitBtn.addEventListener('click', function () {
-            const name = document.getElementById('contactName')?.value.trim();
-            const email = document.getElementById('contactEmail')?.value.trim();
-            const message = document.getElementById('contactMessage')?.value.trim();
+            const nameEl = document.getElementById('contactName');
+            const emailEl = document.getElementById('contactEmail');
+            const messageEl = document.getElementById('contactMessage');
+            const name = nameEl?.value.trim();
+            const email = emailEl?.value.trim();
+            const message = messageEl?.value.trim();
+            const service = serviceSelect?.value || '';
             const method = document.querySelector('input[name="method"]:checked')?.value || 'whatsapp';
-            
-            if (!name || !email || !message) {
-                alert("Please fill all required transmission fields.");
+
+            let hasError = false;
+            if (!name) { nameEl?.classList.add('input-error'); hasError = true; }
+            if (!email) { emailEl?.classList.add('input-error'); hasError = true; }
+            if (!message) { messageEl?.classList.add('input-error'); hasError = true; }
+
+            if (hasError) {
+                (nameEl && !name ? nameEl : (emailEl && !email ? emailEl : messageEl))?.focus();
                 return;
             }
-            
-            const msg = `Transmission from: ${name}\nNode: ${email}\n\nPayload:\n${message}`;
+
+            // Optional non-blocking lead backup to Firestore if permitted by rules
+            if (typeof firebase !== 'undefined' && typeof db !== 'undefined') {
+                try {
+                    db.collection('leads').add({
+                        name, contact: email, service, message, method,
+                        lang: localStorage.getItem('preferredLang') || 'en',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }).catch(() => {});
+                } catch (e) {}
+            }
+
+            const serviceLine = service ? `Service: ${service}\n` : '';
+            const msg = `Hello Altiz Solutions!\n\nName: ${name}\nContact: ${email}\n${serviceLine}\nProject Details:\n${message}`;
             if (method === 'whatsapp') {
-                window.open(`https://wa.me/213676184805?text=${encodeURIComponent(msg)}`, '_blank');
+                window.open(`https://wa.me/213676184805?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
             } else {
-                window.location.href = `mailto:altizsolutionsdz@gmail.com?subject=Transmission from ${encodeURIComponent(name)}&body=${encodeURIComponent(msg)}`;
+                window.location.href = `mailto:altizsolutionsdz@gmail.com?subject=${encodeURIComponent('New Project Inquiry — ' + (service || name))}&body=${encodeURIComponent(msg)}`;
             }
         });
     }
+
+    /* ==========================================================================
+       06 - Homepage Live Featured Works Preview (Top 3 from Firestore)
+       ========================================================================== */
+    function initFeaturedProjects() {
+        const wrapper = document.getElementById('featured-work-wrapper');
+        const grid = document.getElementById('featured-projects-grid');
+        if (!wrapper || !grid || typeof firebase === 'undefined') return;
+
+        const firestore = firebase.firestore();
+        firestore.collection('projects').onSnapshot((snapshot) => {
+            const projects = [];
+            snapshot.forEach(doc => projects.push({ id: doc.id, ...doc.data() }));
+            projects.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+            const top = projects.slice(0, 3);
+            if (top.length === 0) {
+                wrapper.style.display = 'none';
+                return;
+            }
+
+            const lang = localStorage.getItem('preferredLang') || 'en';
+            const tObj = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : {};
+            const similarText = tObj['project_card_cta'] || 'Request Similar';
+            const viewText = tObj['view_project'] || 'View Project';
+            const catMap = {
+                'Web Development': tObj['filter_web'] || 'Web Design',
+                'Video Production': tObj['filter_video'] || 'Video Editing',
+                'Creative Branding': tObj['filter_branding'] || 'Creative Branding',
+                'Visual Identity': tObj['filter_branding'] || 'Creative Branding',
+                'Marketing': tObj['filter_branding'] || 'Creative Branding'
+            };
+
+            grid.innerHTML = '';
+            top.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'featured-project-card glass';
+                const path = (typeof fixDriveUrl === 'function') ? fixDriveUrl(p.path, p.type) : (p.path || '');
+                const thumb = (typeof fixDriveUrl === 'function') ? fixDriveUrl(p.thumbnail, 'image') : (p.thumbnail || '');
+                const preview = (typeof fixDriveUrl === 'function') ? fixDriveUrl(p.path, 'preview') : (p.path || '');
+                const safeTitle = (typeof escapeHtml === 'function') ? escapeHtml(p.title || 'Project') : (p.title || 'Project');
+                const safeCat = (typeof escapeHtml === 'function') ? escapeHtml(catMap[p.category] || p.category || '') : (p.category || '');
+                const safeLink = (typeof escapeHtml === 'function') ? escapeHtml((p.link && p.link !== '#') ? p.link : preview) : ((p.link && p.link !== '#') ? p.link : preview);
+                const waHref = `https://wa.me/213676184805?text=${encodeURIComponent(`Hello Altiz Solutions, I saw "${p.title || 'your project'}" and would like something similar.`)}`;
+
+                let mediaHtml = '';
+                if (p.type === 'video' && path) {
+                    mediaHtml = `<video src="${path}" autoplay muted loop playsinline poster="${thumb}" preload="metadata"></video>`;
+                } else {
+                    const imgSrc = thumb || path || 'altiz-logo-clean.png';
+                    mediaHtml = `<img src="${imgSrc}" alt="${safeTitle}" loading="lazy" onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.objectFit='contain';this.style.padding='2rem';">`;
+                }
+
+                card.innerHTML = `
+                    <div class="featured-media">${mediaHtml}</div>
+                    <div class="featured-info">
+                        <span class="featured-cat">${safeCat}</span>
+                        <h4 class="featured-title">${safeTitle}</h4>
+                        <div class="featured-actions">
+                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="featured-link">${viewText} <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-inline-start: 4px;"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg></a>
+                            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="featured-similar-btn">${similarText}</a>
+                        </div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+
+            wrapper.style.display = 'block';
+        }, () => {
+            wrapper.style.display = 'none';
+        });
+    }
+    /* ==========================================================================
+       07 - Collapsible Individual Services Panel
+       ========================================================================== */
+    const toggleServicesBtn = document.getElementById('toggle-individual-services');
+    const servicesPanel = document.getElementById('individual-services-panel');
+    if (toggleServicesBtn && servicesPanel) {
+        toggleServicesBtn.addEventListener('click', () => {
+            const isHidden = servicesPanel.hasAttribute('hidden');
+            if (isHidden) {
+                servicesPanel.removeAttribute('hidden');
+                // Ensure nested pricing cards become visible immediately
+                servicesPanel.querySelectorAll('.animate-on-scroll').forEach(el => el.classList.add('is-visible'));
+            } else {
+                servicesPanel.setAttribute('hidden', '');
+            }
+            toggleServicesBtn.setAttribute('aria-expanded', String(isHidden));
+            const labelSpan = toggleServicesBtn.querySelector('span');
+            if (labelSpan) {
+                const lang = localStorage.getItem('preferredLang') || 'en';
+                const tObj = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : {};
+                const key = isHidden ? 'toggle_individual_hide' : 'toggle_individual_show';
+                labelSpan.setAttribute('data-i18n', key);
+                labelSpan.textContent = tObj[key] || (isHidden ? 'Hide individual services' : 'Or view individual services');
+            }
+        });
+    }
+
+    initFeaturedProjects();
 });

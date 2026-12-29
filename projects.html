@@ -4,10 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Our Projects | Altiz Solutions</title>
+    <meta name="description" content="Explore real web development, VFX reels, video editing, and creative branding projects by Altiz Solutions DZ.">
+    <link rel="canonical" href="https://vltsami.github.io/altiz_dz/projects.html">
+    <meta property="og:title" content="Portfolio | Altiz Solutions DZ">
+    <meta property="og:description" content="Real websites, cinematic VFX reels, and brand identity projects built for growing brands in Algeria and worldwide.">
+    <meta property="og:url" content="https://vltsami.github.io/altiz_dz/projects.html">
+    <meta property="og:image" content="https://vltsami.github.io/altiz_dz/altiz-logo-clean.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Portfolio | Altiz Solutions DZ</title>
     <link rel="icon" type="image/png" href="altiz-logo-clean.png">
-    <link rel="stylesheet" href="style.css?v=3.6">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.9">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;600&family=Space+Grotesk:wght@700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     <style>
         .projects-header {
             padding: 8rem 2rem 2rem;
@@ -179,14 +187,54 @@
             <div class="skeleton-card cyber-clip"><div class="skeleton-media"></div><div class="skeleton-line sm"></div><div class="skeleton-line md"></div></div>
         </div>
         <div class="projects-grid" id="projects-grid"></div>
+
+        <!-- Bottom Conversion CTA -->
+        <section class="portfolio-cta-banner glass">
+            <h2 data-i18n="portfolio_cta_title">Want results like these?</h2>
+            <p data-i18n="portfolio_cta_desc">Send us your idea on WhatsApp and get a clear plan and quote within 24 hours.</p>
+            <div class="portfolio-cta-actions">
+                <a href="https://wa.me/213676184805?text=Hello%20Altiz%20Solutions%2C%20I%20saw%20your%20portfolio%20and%20would%20like%20a%20similar%20project." target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="portfolio_cta_btn">Request a Similar Project</a>
+                <a href="index.html#contact" class="btn btn-outline" data-i18n="btn_contact">Book a Free 15-Min Call</a>
+            </div>
+        </section>
     </div>
+
+    <!-- Project Preview Lightbox Modal (keeps visitors on-site) -->
+    <div id="project-lightbox" class="lightbox-modal" aria-hidden="true" role="dialog" aria-modal="true">
+        <div class="lightbox-backdrop"></div>
+        <div class="lightbox-content glass">
+            <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <div class="lightbox-media" id="lightbox-media"></div>
+            <div class="lightbox-footer">
+                <div class="lightbox-meta">
+                    <span class="project-category" id="lightbox-cat"></span>
+                    <h3 id="lightbox-title"></h3>
+                </div>
+                <div class="lightbox-actions">
+                    <a id="lightbox-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline" data-i18n="open_external">Open Original</a>
+                    <a id="lightbox-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="portfolio_cta_btn">Request a Similar Project</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating WhatsApp Quick-Chat Button -->
+    <a href="https://wa.me/213676184805?text=Hello%20Altiz%20Solutions%2C%20I%20saw%20your%20portfolio%20and%20would%20like%20to%20discuss%20a%20project."
+       class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 1 1-7.6-11.7 8.38 8.38 0 0 1 3.8.9L21 3z"></path>
+        </svg>
+        <span class="whatsapp-float-label" data-i18n="wa_float_label">WhatsApp</span>
+    </a>
 
     <!-- Firebase SDKs (Unified 9.6.10 Compat) & Utilities -->
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=3.2"></script>
-    <script src="utils.js?v=3.2"></script>
-    <script src="translations.js?v=3.2"></script>
+    <script src="firebase-config.js?v=3.7"></script>
+    <script src="utils.js?v=3.7"></script>
+    <script src="translations.js?v=3.7"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const grid = document.getElementById('projects-grid');
@@ -240,6 +288,8 @@
                     const displayImage = thumb || path;
                     const translatedCat = catMap[p.category] || p.category;
                     const viewProjectText = t_obj['view_project'] || 'View Project';
+                    const similarText = t_obj['project_card_cta'] || 'Request Similar';
+                    const waCardHref = `https://wa.me/213676184805?text=${encodeURIComponent(`Hello Altiz Solutions, I saw "${p.title || 'your project'}" and would like something similar.`)}`;
 
                     const safeTitle = escapeHtml(p.title || 'Untitled');
                     const safeCat = escapeHtml(translatedCat);
@@ -251,27 +301,94 @@
 
                     let mediaHtml = '';
                     if (p.type === 'video') {
-                        mediaHtml = `<video src="${safePath}" autoplay muted loop playsinline poster="${safeThumb}" 
-                            style="width: 100%; height: 100%; object-fit: contain; background: #000;"></video>`;
-                    } else {
-                        mediaHtml = `<img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy" 
+                        mediaHtml = `<video src="${safePath}" autoplay muted loop playsinline preload="metadata" poster="${safeThumb}"
                             style="width: 100%; height: 100%; object-fit: contain; background: #000;"
-                            onerror="this.src='https://via.placeholder.com/400x225/111/444?text=Image+Not+Found'">`;
+                            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"></video>
+                            <div class="media-fallback" style="display:none;"><span>Video preview unavailable — open project link below</span></div>`;
+                    } else {
+                        mediaHtml = `<img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy"
+                            style="width: 100%; height: 100%; object-fit: contain; background: #000;"
+                            onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.padding='2rem';this.style.opacity='0.65';">`;
                     }
                     
                     card.innerHTML = `
-                        <div class="project-media">${mediaHtml}</div>
+                        <div class="project-media" role="button" tabindex="0" aria-label="${safeTitle}" style="cursor: pointer;">${mediaHtml}</div>
                         <div class="project-info">
                             <span class="project-category">${safeCat}</span>
                             <h3 class="project-title">${safeTitle}</h3>
-                            <a href="${safeProjectLink}" target="_blank" rel="noopener noreferrer" class="portfolio-link" style="margin-top: 1rem; display: inline-flex; align-items: center; gap: 5px; color: var(--primary-accent); text-decoration: none; font-size: 0.9rem;">
-                                ${escapeHtml(viewProjectText)}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
-                            </a>
+                            <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;">
+                                <button type="button" class="portfolio-link preview-trigger" style="background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--primary-accent); font-size: 0.9rem; font-family: inherit;">
+                                    ${escapeHtml(viewProjectText)}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+                                </button>
+                                <a href="${escapeHtml(waCardHref)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.85rem; color: #fff; opacity: 0.85; text-decoration: none; border: 1px solid rgba(34,197,94,0.4); padding: 0.35rem 0.75rem; clip-path: var(--clip-xs);">
+                                    ${escapeHtml(similarText)}
+                                </a>
+                            </div>
                         </div>`;
+                    const openHandler = () => openLightbox({
+                        title: p.title || 'Untitled',
+                        category: translatedCat,
+                        type: p.type,
+                        mediaSrc: p.type === 'video' ? path : displayImage,
+                        thumb: thumb,
+                        externalUrl: projectLink,
+                        waUrl: `https://wa.me/213676184805?text=${encodeURIComponent(`Hello Altiz Solutions, I saw "${p.title || 'your project'}" and would like something similar.`)}`
+                    });
+                    const mediaBox = card.querySelector('.project-media');
+                    if (mediaBox) {
+                        mediaBox.addEventListener('click', openHandler);
+                        mediaBox.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHandler(); }
+                        });
+                    }
+                    const previewBtn = card.querySelector('.preview-trigger');
+                    if (previewBtn) previewBtn.addEventListener('click', openHandler);
                     grid.appendChild(card);
                 });
             }
+
+            // Lightbox modal logic
+            const lightbox = document.getElementById('project-lightbox');
+            const lbMedia = document.getElementById('lightbox-media');
+            const lbTitle = document.getElementById('lightbox-title');
+            const lbCat = document.getElementById('lightbox-cat');
+            const lbExternal = document.getElementById('lightbox-external');
+            const lbWhatsapp = document.getElementById('lightbox-whatsapp');
+            const lbClose = document.getElementById('lightbox-close');
+
+            function openLightbox(item) {
+                if (!lightbox || !lbMedia) return;
+                lbTitle.textContent = item.title || '';
+                lbCat.textContent = item.category || '';
+                lbExternal.href = item.externalUrl || '#';
+                lbWhatsapp.href = item.waUrl || '#';
+                if (item.type === 'video' && item.mediaSrc) {
+                    lbMedia.innerHTML = `<video src="${escapeHtml(item.mediaSrc)}" controls autoplay playsinline poster="${escapeHtml(item.thumb || '')}" style="width:100%;max-height:65vh;object-fit:contain;background:#000;"></video>`;
+                } else {
+                    lbMedia.innerHTML = `<img src="${escapeHtml(item.mediaSrc || 'altiz-logo-clean.png')}" alt="${escapeHtml(item.title || '')}" style="width:100%;max-height:65vh;object-fit:contain;background:#000;" onerror="this.onerror=null;this.src='altiz-logo-clean.png';">`;
+                }
+                lightbox.classList.add('open');
+                lightbox.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeLightbox() {
+                if (!lightbox) return;
+                lightbox.classList.remove('open');
+                lightbox.setAttribute('aria-hidden', 'true');
+                if (lbMedia) lbMedia.innerHTML = '';
+                document.body.style.overflow = '';
+            }
+
+            if (lbClose) lbClose.addEventListener('click', closeLightbox);
+            if (lightbox) {
+                const backdrop = lightbox.querySelector('.lightbox-backdrop');
+                if (backdrop) backdrop.addEventListener('click', closeLightbox);
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && lightbox && lightbox.classList.contains('open')) closeLightbox();
+            });
 
             // Fetch Data
             db.collection("projects").onSnapshot((snapshot) => {
@@ -308,14 +425,20 @@
                 }
             });
 
-            // Filter logic
+            // Filter logic (consistent with URL filter handling)
             filterBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     filterBtns.forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     const filter = btn.dataset.filter;
-                    if(filter === 'all') {
+                    if (filter === 'all') {
                         renderProjects(allProjects);
+                    } else if (filter === 'Creative Branding') {
+                        renderProjects(allProjects.filter(p =>
+                            p.category === 'Creative Branding' ||
+                            p.category === 'Visual Identity' ||
+                            p.category === 'Marketing'
+                        ));
                     } else {
                         renderProjects(allProjects.filter(p => p.category === filter));
                     }
