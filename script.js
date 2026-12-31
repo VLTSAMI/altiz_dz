@@ -541,15 +541,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function initFeaturedProjects() {
         const wrapper = document.getElementById('featured-work-wrapper');
         const grid = document.getElementById('featured-projects-grid');
-        if (!wrapper || !grid || typeof firebase === 'undefined') return;
+        if (!wrapper || !grid) return;
 
-        const firestore = firebase.firestore();
-        firestore.collection('projects').onSnapshot((snapshot) => {
-            const projects = [];
-            snapshot.forEach(doc => projects.push({ id: doc.id, ...doc.data() }));
-            projects.sort((a, b) => (a.order || 0) - (b.order || 0));
+        const curated = (typeof CURATED_PORTFOLIO_PROJECTS !== 'undefined' && Array.isArray(CURATED_PORTFOLIO_PROJECTS))
+            ? CURATED_PORTFOLIO_PROJECTS
+            : [];
 
-            const top = projects.slice(0, 3);
+        function renderFeatured(projects) {
+            const sorted = [...projects].sort((a, b) => (a.order || 0) - (b.order || 0));
+            const top = sorted.slice(0, 3);
             if (top.length === 0) {
                 wrapper.style.display = 'none';
                 return;
@@ -581,7 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let mediaHtml = '';
                 if (p.type === 'video' && path) {
-                    mediaHtml = `<video src="${path}" autoplay muted loop playsinline poster="${thumb}" preload="metadata"></video>`;
+                    mediaHtml = `<video src="${path}" muted loop playsinline poster="${thumb}" preload="none" onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()"></video>`;
                 } else {
                     const imgSrc = thumb || path || 'altiz-logo-clean.png';
                     mediaHtml = `<img src="${imgSrc}" alt="${safeTitle}" loading="lazy" onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.objectFit='contain';this.style.padding='2rem';">`;
@@ -601,8 +601,24 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             wrapper.style.display = 'block';
+        }
+
+        if (curated.length > 0) {
+            renderFeatured(curated);
+        }
+
+        if (typeof firebase === 'undefined') return;
+        const firestore = firebase.firestore();
+        firestore.collection('projects').onSnapshot((snapshot) => {
+            const remote = [];
+            snapshot.forEach(doc => remote.push({ id: doc.id, ...doc.data() }));
+            const isDriveProject = (p) =>
+                (typeof p.path === 'string' && p.path.includes('drive.google.com')) ||
+                (typeof p.thumbnail === 'string' && p.thumbnail.includes('drive.google.com'));
+            const cleanRemote = remote.filter(p => !isDriveProject(p));
+            renderFeatured(cleanRemote.length > 0 ? cleanRemote : curated);
         }, () => {
-            wrapper.style.display = 'none';
+            if (curated.length === 0) wrapper.style.display = 'none';
         });
     }
     /* ==========================================================================

@@ -157,7 +157,10 @@
                     <p style="color:var(--accent);margin:0; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px;">Portfolio Management</p>
                     <h1>Your Work</h1>
                 </div>
-                <button class="btn" onclick="openProjectModal()">+ Add Project</button>
+                <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                    <button class="btn btn-secondary" id="syncCuratedBtn" onclick="syncCuratedToFirebase()">Sync Local Portfolio → Cloud</button>
+                    <button class="btn" onclick="openProjectModal()">+ Add Project</button>
+                </div>
             </div>
             <div class="project-grid" id="project-grid">Syncing Portfolio...</div>
         </div>
@@ -263,6 +266,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js?v=4.3"></script>
     <script src="utils.js?v=4.3"></script>
+    <script src="portfolio-data.js?v=1.0"></script>
 
     <script>
         // --- Real Authentication Engine (Direct Firebase Auth, Master Key Removed) ---
@@ -450,6 +454,48 @@
         async function deleteProject(id) { 
             if (confirm("Delete this project from Cloud?")) {
                 await db.collection("projects").doc(id).delete().then(() => showStatus("Deleted from Cloud", "success")); 
+            }
+        }
+
+        async function syncCuratedToFirebase() {
+            if (typeof CURATED_PORTFOLIO_PROJECTS === 'undefined' || !Array.isArray(CURATED_PORTFOLIO_PROJECTS)) {
+                showStatus("Local portfolio-data.js not loaded.", "error");
+                return;
+            }
+            if (!confirm("This will remove old Google Drive projects from Firebase and sync the curated local portfolio to Cloud. Continue?")) {
+                return;
+            }
+            const btn = document.getElementById('syncCuratedBtn');
+            if (btn) { btn.disabled = true; btn.innerText = "Syncing..."; }
+            try {
+                const batch = db.batch();
+                // Remove old Drive-linked docs from Firestore
+                projectsData.forEach(p => {
+                    const hasDrive = (typeof p.path === 'string' && p.path.includes('drive.google.com')) ||
+                                     (typeof p.thumbnail === 'string' && p.thumbnail.includes('drive.google.com'));
+                    if (hasDrive) {
+                        batch.delete(db.collection("projects").doc(p.id));
+                    }
+                });
+                // Upsert all curated projects with deterministic IDs
+                CURATED_PORTFOLIO_PROJECTS.forEach(item => {
+                    const docRef = db.collection("projects").doc(item.id);
+                    batch.set(docRef, {
+                        title: item.title,
+                        category: item.category,
+                        type: item.type,
+                        path: item.path,
+                        thumbnail: item.thumbnail,
+                        link: item.link || '',
+                        order: item.order || 0
+                    }, { merge: true });
+                });
+                await batch.commit();
+                showStatus("Curated Portfolio Synced to Firebase!", "success");
+            } catch (err) {
+                showStatus("Sync failed: " + err.message, "error");
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "Sync Local Portfolio → Cloud"; }
             }
         }
 

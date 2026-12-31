@@ -235,6 +235,7 @@
     <script src="firebase-config.js?v=3.7"></script>
     <script src="utils.js?v=3.7"></script>
     <script src="translations.js?v=3.7"></script>
+    <script src="portfolio-data.js?v=1.0"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const grid = document.getElementById('projects-grid');
@@ -299,20 +300,39 @@
                     const projectLink = (p.link && p.link !== '#') ? p.link : preview;
                     const safeProjectLink = escapeHtml(projectLink);
 
+                    const rawLiveUrl = (p.link && p.link !== '#' && !p.link.includes('drive.google.com'))
+                        ? p.link
+                        : (p.path && !p.path.includes('drive.google.com') ? p.path : '');
+                    const isWebLive = p.category === 'Web Development' && /^https?:\/\//i.test(rawLiveUrl);
+                    let webHost = '';
+                    if (isWebLive) {
+                        try { webHost = new URL(rawLiveUrl).hostname.replace(/^www\./, ''); } catch (_) { webHost = rawLiveUrl; }
+                    }
+
+                    const ambientSrc = escapeHtml(thumb || displayImage);
+                    const ambientHtml = ambientSrc
+                        ? `<div class="media-ambient-bg" style="background-image: url('${ambientSrc}');"></div>`
+                        : '';
+
                     let mediaHtml = '';
                     if (p.type === 'video') {
-                        mediaHtml = `<video src="${safePath}" autoplay muted loop playsinline preload="metadata" poster="${safeThumb}"
-                            style="width: 100%; height: 100%; object-fit: contain; background: #000;"
+                        mediaHtml = `${ambientHtml}<video src="${safePath}" muted loop playsinline preload="none" poster="${safeThumb}"
+                            onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()"
+                            style="width: 100%; height: 100%; object-fit: contain; background: transparent;"
                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"></video>
-                            <div class="media-fallback" style="display:none;"><span>Video preview unavailable — open project link below</span></div>`;
+                            <div class="media-fallback" style="display:none; position:relative; z-index:1;"><span>Video preview unavailable — open project link below</span></div>`;
+                    } else if (isWebLive) {
+                        mediaHtml = `
+                            <img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy"
+                                onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.padding='2rem';this.style.opacity='0.65';">`;
                     } else {
-                        mediaHtml = `<img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy"
-                            style="width: 100%; height: 100%; object-fit: contain; background: #000;"
+                        mediaHtml = `${ambientHtml}<img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy"
+                            style="width: 100%; height: 100%; object-fit: contain; background: transparent;"
                             onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.padding='2rem';this.style.opacity='0.65';">`;
                     }
                     
                     card.innerHTML = `
-                        <div class="project-media" role="button" tabindex="0" aria-label="${safeTitle}" style="cursor: pointer;">${mediaHtml}</div>
+                        <div class="project-media ${isWebLive ? 'project-media--web' : ''}" role="button" tabindex="0" aria-label="${safeTitle}" style="cursor: pointer;">${mediaHtml}</div>
                         <div class="project-info">
                             <span class="project-category">${safeCat}</span>
                             <h3 class="project-title">${safeTitle}</h3>
@@ -330,9 +350,11 @@
                         title: p.title || 'Untitled',
                         category: translatedCat,
                         type: p.type,
+                        isWebLive: isWebLive,
+                        liveUrl: rawLiveUrl,
                         mediaSrc: p.type === 'video' ? path : displayImage,
                         thumb: thumb,
-                        externalUrl: projectLink,
+                        externalUrl: isWebLive ? rawLiveUrl : projectLink,
                         waUrl: `https://wa.me/213676184805?text=${encodeURIComponent(`Hello Altiz Solutions, I saw "${p.title || 'your project'}" and would like something similar.`)}`
                     });
                     const mediaBox = card.querySelector('.project-media');
@@ -363,7 +385,30 @@
                 lbCat.textContent = item.category || '';
                 lbExternal.href = item.externalUrl || '#';
                 lbWhatsapp.href = item.waUrl || '#';
-                if (item.type === 'video' && item.mediaSrc) {
+                if (item.isWebLive && item.liveUrl) {
+                    lbMedia.innerHTML = `
+                        <div class="web-preview-shell">
+                            <div class="web-preview-toolbar">
+                                <div class="web-browser-dots"><span></span><span></span><span></span></div>
+                                <div class="web-preview-url">${escapeHtml(item.liveUrl)}</div>
+                                <div class="web-viewport-toggle">
+                                    <button type="button" class="viewport-btn active" data-mode="desktop">Desktop</button>
+                                    <button type="button" class="viewport-btn" data-mode="mobile">Mobile</button>
+                                </div>
+                            </div>
+                            <div class="web-preview-stage">
+                                <iframe class="web-preview-iframe" src="${escapeHtml(item.liveUrl)}" title="${escapeHtml(item.title || 'Live Preview')}" loading="eager" referrerpolicy="no-referrer"></iframe>
+                            </div>
+                        </div>`;
+                    const iframeEl = lbMedia.querySelector('.web-preview-iframe');
+                    lbMedia.querySelectorAll('.viewport-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            lbMedia.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
+                            btn.classList.add('active');
+                            if (iframeEl) iframeEl.classList.toggle('mobile-mode', btn.dataset.mode === 'mobile');
+                        });
+                    });
+                } else if (item.type === 'video' && item.mediaSrc) {
                     lbMedia.innerHTML = `<video src="${escapeHtml(item.mediaSrc)}" controls autoplay playsinline poster="${escapeHtml(item.thumb || '')}" style="width:100%;max-height:65vh;object-fit:contain;background:#000;"></video>`;
                 } else {
                     lbMedia.innerHTML = `<img src="${escapeHtml(item.mediaSrc || 'altiz-logo-clean.png')}" alt="${escapeHtml(item.title || '')}" style="width:100%;max-height:65vh;object-fit:contain;background:#000;" onerror="this.onerror=null;this.src='altiz-logo-clean.png';">`;
@@ -390,40 +435,70 @@
                 if (e.key === 'Escape' && lightbox && lightbox.classList.contains('open')) closeLightbox();
             });
 
-            // Fetch Data
-            db.collection("projects").onSnapshot((snapshot) => {
-                if (skeleton) skeleton.style.display = 'none';
-                allProjects = [];
-                snapshot.forEach(doc => allProjects.push({ id: doc.id, ...doc.data() }));
-                
-                // Sort by order ASC
-                allProjects.sort((a, b) => (a.order || 0) - (b.order || 0));
-                
-                // Handle URL Filter
-                const urlParams = new URLSearchParams(window.location.search);
-                const filterParam = urlParams.get('filter');
-                if (filterParam) {
-                    const targetBtn = document.querySelector(`.filter-btn[data-filter="${filterParam}"]`);
-                    if (targetBtn) {
-                        filterBtns.forEach(b => b.classList.remove('active'));
-                        targetBtn.classList.add('active');
-                    }
-                }
+            const curatedProjects = (typeof CURATED_PORTFOLIO_PROJECTS !== 'undefined' && Array.isArray(CURATED_PORTFOLIO_PROJECTS))
+                ? CURATED_PORTFOLIO_PROJECTS
+                : [];
 
-                const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
-                if(activeFilter === 'all') {
+            // Handle URL Filter once on load
+            const urlParams = new URLSearchParams(window.location.search);
+            const filterParam = urlParams.get('filter');
+            if (filterParam) {
+                const targetBtn = document.querySelector(`.filter-btn[data-filter="${filterParam}"]`);
+                if (targetBtn) {
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    targetBtn.classList.add('active');
+                }
+            }
+
+            function applyActiveFilter() {
+                const activeBtn = document.querySelector('.filter-btn.active');
+                const activeFilter = activeBtn ? activeBtn.dataset.filter : 'all';
+                if (activeFilter === 'all') {
                     renderProjects(allProjects);
-                } else if(activeFilter === 'Creative Branding') {
-                    // Show new branding + old visual/marketing categories
-                    renderProjects(allProjects.filter(p => 
-                        p.category === 'Creative Branding' || 
-                        p.category === 'Visual Identity' || 
+                } else if (activeFilter === 'Creative Branding') {
+                    renderProjects(allProjects.filter(p =>
+                        p.category === 'Creative Branding' ||
+                        p.category === 'Visual Identity' ||
                         p.category === 'Marketing'
                     ));
                 } else {
                     renderProjects(allProjects.filter(p => p.category === activeFilter));
                 }
-            });
+            }
+
+            // Render curated local 10/10 portfolio immediately
+            if (curatedProjects.length > 0) {
+                if (skeleton) skeleton.style.display = 'none';
+                allProjects = [...curatedProjects].sort((a, b) => (a.order || 0) - (b.order || 0));
+                applyActiveFilter();
+            }
+
+            // Merge with Firestore Data
+            if (db) {
+                db.collection("projects").onSnapshot((snapshot) => {
+                    if (skeleton) skeleton.style.display = 'none';
+                    const remoteProjects = [];
+                    snapshot.forEach(doc => remoteProjects.push({ id: doc.id, ...doc.data() }));
+
+                    const isDriveProject = (p) =>
+                        (typeof p.path === 'string' && p.path.includes('drive.google.com')) ||
+                        (typeof p.thumbnail === 'string' && p.thumbnail.includes('drive.google.com'));
+                    const cleanRemote = remoteProjects.filter(p => !isDriveProject(p));
+
+                    if (cleanRemote.length > 0) {
+                        allProjects = cleanRemote.sort((a, b) => (a.order || 0) - (b.order || 0));
+                    } else {
+                        allProjects = [...curatedProjects].sort((a, b) => (a.order || 0) - (b.order || 0));
+                    }
+                    applyActiveFilter();
+                }, () => {
+                    if (skeleton) skeleton.style.display = 'none';
+                    if (allProjects.length === 0 && curatedProjects.length > 0) {
+                        allProjects = [...curatedProjects];
+                        applyActiveFilter();
+                    }
+                });
+            }
 
             // Filter logic (consistent with URL filter handling)
             filterBtns.forEach(btn => {
