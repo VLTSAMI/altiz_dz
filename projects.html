@@ -318,7 +318,6 @@
                     if (p.type === 'video') {
                         mediaHtml = `${ambientHtml}<video src="${safePath}" muted loop playsinline preload="none" poster="${safeThumb}"
                             onmouseenter="this.play().catch(()=>{})" onmouseleave="this.pause()"
-                            style="width: 100%; height: 100%; object-fit: contain; background: transparent;"
                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"></video>
                             <div class="media-fallback" style="display:none; position:relative; z-index:1;"><span>Video preview unavailable — open project link below</span></div>`;
                     } else if (isWebLive) {
@@ -327,7 +326,6 @@
                                 onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.padding='2rem';this.style.opacity='0.65';">`;
                     } else {
                         mediaHtml = `${ambientHtml}<img src="${safeDisplayImage}" alt="${safeTitle}" loading="lazy"
-                            style="width: 100%; height: 100%; object-fit: contain; background: transparent;"
                             onerror="this.onerror=null;this.src='altiz-logo-clean.png';this.style.padding='2rem';this.style.opacity='0.65';">`;
                     }
                     
